@@ -1,0 +1,6 @@
+hair 109 194
+support 242 536
+tucked 318 537
+skirt 187 412
+body 193 258
+head 139 11

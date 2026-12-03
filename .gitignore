@@ -1,0 +1,7 @@
+release-build/
+desktop/.build/
+__pycache__/
+*.pyc
+*.exe
+*.pdb
+*.zip

@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "憎恶女王桌宠",
+    "description": "《脑叶公司》憎恶女王的 Windows 桌宠。",
+    "repository": "LuminousQuill/Queen-of-Hatred-Pet",
+    "homepage": "",
+    "topics": []
+  },
+  "release": {
+    "tag_prefix": "v",
+    "initial_version": "0.1.0",
+    "draft": true,
+    "prerelease": false
+  },
+  "artifact_policy": "release-only",
+  "version_surfaces": [
+    {
+      "path": "README.md",
+      "pattern": "当前版本\\s+\\*\\*v(?P<version>\\d+\\.\\d+\\.\\d+)\\*\\*"
+    }
+  ],
+  "readme": {
+    "path": "README.md",
+    "locales": [
+      {
+        "path": "README.md",
+        "label": "简体中文",
+        "catalog_labels": {
+          "latest": "最新",
+          "version": "版本",
+          "published": "发布日期",
+          "release_notes": "版本说明",
+          "downloads": "所有下载",
+          "open": "查看",
+          "source_zip": "源码 ZIP",
+          "source_tar": "源码 TAR.GZ"
+        }
+      }
+    ],
+    "catalog_start": "<!-- release-catalog:start -->",
+    "catalog_end": "<!-- release-catalog:end -->"
+  },
+  "screenshots": [
+    {
+      "path": "docs/assets/insight.png",
+      "description": "普通版洞察中，角色推掌，在面前逐点绘出星图。"
+    },
+    {
+      "path": "docs/assets/ego-menu.png",
+      "description": "独立 E.G.O 星杖的右键施法与放回菜单。"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "release-build/Queen-of-Hatred-Pet-Windows-x64.zip",
+      "role": "standard",
+      "description": "Windows x64 普通 WPF 版桌宠和中文使用说明。",
+      "required": true,
+      "download_name": "Queen-of-Hatred-Pet-Windows-x64.zip"
+    }
+  ]
+}

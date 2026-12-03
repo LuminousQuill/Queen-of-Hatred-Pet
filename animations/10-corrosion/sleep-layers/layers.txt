@@ -1,0 +1,12 @@
+back-hair 401 81
+pooled-hair 49 455
+side-lock 0 135
+far-leg 648 505
+near-leg 707 350
+bodice 309 285
+skirt 547 230
+support-arm 211 452
+head 57 0
+bow 380 272
+loose-arm 506 298
+epaulet 494 187

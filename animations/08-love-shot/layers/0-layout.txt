@@ -1,0 +1,10 @@
+hair 66 188
+support 286 470
+tucked 237 471
+skirt 176 364
+pink-arm 406 139
+gold-arm 160 309
+body 196 223
+head 131 45
+pink-hand 445 97
+gold-hand 90 369

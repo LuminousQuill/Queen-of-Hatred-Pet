@@ -1,0 +1,6 @@
+hair 0 8
+legs 46 348
+bodice 60 95
+gold-arm 513 302
+pink-arm 389 220
+head 422 2
