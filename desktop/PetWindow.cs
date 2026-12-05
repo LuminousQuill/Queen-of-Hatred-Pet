@@ -59,7 +59,9 @@ namespace MagicGirlLove
             ShowInTaskbar=false; Topmost=true; ShowActivated=false;
             WindowStartupLocation=WindowStartupLocation.Manual;
             art.Width=ArtWidth; art.Height=ArtHeight;
-            Content=new Viewbox { Child=art, ClipToBounds=true };
+            art.Opacity=0;
+            stage.Children.Add(art);
+            Content=new Viewbox { Child=stage, ClipToBounds=true };
             InitializePetSettings();
             SizeArtStage();
             var work=SystemParameters.WorkArea;
@@ -71,6 +73,7 @@ namespace MagicGirlLove
             };
             Loaded+=delegate {
                 wand=new WandWindow(this,art.Rig.WandScale*art.Rig.RootScale.X);
+                wand.Opacity=0;
                 wand.Effects.Children.Add(heartLight);
                 wand.Effects.Children.Add(starMapLight);
                 wand.Effects.Children.Add(spell);
@@ -83,10 +86,15 @@ namespace MagicGirlLove
                 StartMoodPerformance();
                 StartPetChat();
                 if(MoodBoxes==0) { StartCorrosion(restoredAge);PaintCorrosion(watch.Elapsed.TotalSeconds); }
+                else if(Repressed) art.Frame(0,0,0);
+                AddCurtain();appearanceAt=watch.Elapsed.TotalSeconds;
+                SampleAppearance(appearanceAt);
                 last=watch.Elapsed.TotalSeconds;
                 CompositionTarget.Rendering+=Frame;
             };
+            Closing+=BeginDeparture;
             Closed+=delegate {
+                if(departureTimer!=null) departureTimer.Stop();
                 CompositionTarget.Rendering-=Frame;
                 ClosePetChat(); ClosePetSettings();
             };
@@ -113,6 +121,7 @@ namespace MagicGirlLove
         }
         internal void Keys(object sender,KeyEventArgs e)
         {
+            if(departing) {e.Handled=true;return;}
             if((Corroded || Repressed) && e.Key!=Key.Escape) return;
             if(LongPerformance)
             {
@@ -335,6 +344,8 @@ namespace MagicGirlLove
         }
         IntPtr Observe(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp,ref bool handled)
         {
+            if(departing && msg==0x84) {handled=true;return new IntPtr(-1);}
+            if(departing && msg>=0x200 && msg<=0x20E) {handled=true;return IntPtr.Zero;}
             if(Corroded && msg==0x84 && GetCapture()!=hwnd)
             {
                 int packed=unchecked((int)lp.ToInt64());
@@ -379,6 +390,8 @@ namespace MagicGirlLove
             if(present<nextPaint-.1) nextPaint=present;
             if(present+.0005<nextPaint) return;
             nextPaint=present-nextPaint>=period?present+period:nextPaint+period;
+            if(starCurtain!=null) SampleAppearance(now);
+            if(departing) return;
             double elapsed=painted<0?0:now-painted;
             painted=now;
             TickMoodClock(elapsed);

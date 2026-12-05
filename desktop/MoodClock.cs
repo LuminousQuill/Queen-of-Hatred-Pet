@@ -79,6 +79,7 @@ namespace MagicGirlLove
         {
             if(!moodClockReady || !(elapsedSeconds>0) || double.IsInfinity(elapsedSeconds)) return;
             if(Corroded && !SerpentActive) return;
+            if(FocusRunning && !Repressed) return;
             if(Repressed)
             {
                 long previous=RepressionSeconds;
@@ -110,7 +111,7 @@ namespace MagicGirlLove
         {
             if((OrdersLocked && !SerpentActive) || enabled==Repressed) return;
             int boxes=MoodBoxes;
-            if(enabled && Mood!=MoodGrade.Poor) { boxes--; moodProgress=0; }
+            if(enabled && boxes>0) { boxes--; moodProgress=0; }
             ChangeMoodState(boxes,enabled);
         }
         void ChangeMoodState(int boxes,bool repressed)

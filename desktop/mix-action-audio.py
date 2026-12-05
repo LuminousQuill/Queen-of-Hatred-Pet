@@ -70,7 +70,7 @@ def trim_cue(name, source, start, duration, fade_out, gain, fade_in=.004, repeat
     write_track(name, pcm)
 
 
-trim_cue("MoodMagicCircle", effects["CastPortal1"], 0, 4, fade_out=.65, gain=.74, fade_in=.45)
+trim_cue("MoodMagicCircle", effects["CastPortal1"], 0, 4, fade_out=.65, gain=.74 * 10 ** (-10 / 20), fade_in=.45)
 trim_cue("MoodStarAppears", effects["Atk"], .018, .99, .15, .48)
 magical_girl_hit = audio / "脑叶公司/E.G.O武器/magicalGirl.wav"
 trim_cue("MoodStarCollected", magical_girl_hit, 0, .62, .12, .32)

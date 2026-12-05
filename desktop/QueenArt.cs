@@ -15,6 +15,8 @@ namespace MagicGirlLove
         static readonly RectangleGeometry wingInterior=new RectangleGeometry(new Rect(0,0,RigWidth,CanvasHeight));
         internal readonly QueenRig Rig=new QueenRig();
         WriteableBitmap bitmap;
+        bool trackPaintBounds;
+        Rect paintBounds, previousPaintBounds;
         int[] pixels;
         int[] dissolveSource;
         int[] shotForeground;
@@ -91,6 +93,7 @@ namespace MagicGirlLove
             Rig.Pose(t,follow,TravelDirection);
             t=Rig.DrawingTime;
             var layers=Rig.CurrentSkins;
+            bool steadyPose=previousClip==Rig.Clip && (Rig.Clip=="Idle" || Rig.Clip=="Hover" || Rig.Clip==QueenRig.InsightCharge);
             bool entrance=Rig.Clip=="HeartDance";
             bool rhythm=Rig.Clip==ArcanaRhythm.Clip;
             bool shot=LoveShot.UsesSwing(Rig.Clip);
@@ -132,6 +135,8 @@ namespace MagicGirlLove
                 previousClip=Rig.Clip; previousPose=pose;
             }
             Array.Clear(pixels,0,pixels.Length);
+            trackPaintBounds=steadyPose && double.IsNegativeInfinity(dissolveStart);
+            paintBounds=Rect.Empty;
             if(Rig.IsTouchReaction)
             {
                 if(face==null) face=new QueenFace(Rig);
@@ -197,7 +202,25 @@ namespace MagicGirlLove
             }
             else dissolveStart=double.NegativeInfinity;
             UpdateHeldWand(shot,t);
-            bitmap.WritePixels(new Int32Rect(0,0,width,height),pixels,width*4,0);
+            if(trackPaintBounds)
+            {
+                // Include the previous silhouette so that moving hair and limbs leave no trail.
+                var dirty=Rect.Union(previousPaintBounds,paintBounds);
+                dirty.Intersect(new Rect(0,0,width,height));
+                if(!dirty.IsEmpty && dirty.Width>0 && dirty.Height>0)
+                {
+                    int x=(int)Math.Floor(dirty.Left),y=(int)Math.Floor(dirty.Top);
+                    var area=new Int32Rect(x,y,(int)Math.Ceiling(dirty.Right)-x,(int)Math.Ceiling(dirty.Bottom)-y);
+                    bitmap.WritePixels(area,pixels,width*4,x,y);
+                }
+                previousPaintBounds=paintBounds;
+                trackPaintBounds=false;
+            }
+            else
+            {
+                previousPaintBounds=new Rect(0,0,width,height);
+                bitmap.WritePixels(new Int32Rect(0,0,width,height),pixels,width*4,0);
+            }
             InvalidateVisual();
         }
 
@@ -208,6 +231,7 @@ namespace MagicGirlLove
         }
         void DrawProjectedMesh(QueenRig.Skin skin,Point[] points)
         {
+            if(trackPaintBounds) foreach(var p in points) paintBounds.Union(p);
             for(int i=0;i<skin.Triangles.Length;i+=3)
             {
                 int a=skin.Triangles[i],b=skin.Triangles[i+1],c=skin.Triangles[i+2];
@@ -328,6 +352,7 @@ namespace MagicGirlLove
             uint ag=((((a>>8)&0xff00ff)*m+((b>>8)&0xff00ff)*n)&0xff00ff00);
             return rb|ag;
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static int Sample(QueenRig.Texture tex,double u,double v)
         {
             int stride=tex.Width, right=1, below=stride;

@@ -43,19 +43,19 @@
   },
   "screenshots": [
     {
-      "path": "docs/assets/insight.png",
-      "description": "普通版洞察中，角色推掌，在面前逐点绘出星图。"
+      "path": "docs/assets/arrival.png",
+      "description": "异想体在星光中逐渐现身的实机画面。"
     },
     {
-      "path": "docs/assets/ego-menu.png",
-      "description": "独立 E.G.O 星杖的右键施法与放回菜单。"
+      "path": "docs/assets/insight.png",
+      "description": "普通版洞察中，角色推掌，在面前逐点绘出星图。"
     }
   ],
   "artifacts": [
     {
       "path": "release-build/Queen-of-Hatred-Pet-Windows-x64.zip",
       "role": "standard",
-      "description": "Windows x64 普通 WPF 版桌宠和中文使用说明。",
+      "description": "Windows x64 普通版桌宠与原作素材声明。",
       "required": true,
       "download_name": "Queen-of-Hatred-Pet-Windows-x64.zip"
     }

@@ -115,7 +115,7 @@ namespace MagicGirlLove
             }
             if(arrivalPending && DateTime.UtcNow>=arrivalDue && CanWhisper() && art.Rig.Clip==BaseClip)
             {
-                DisplayIdle(art.Rig.Mood==MoodGrade.Poor?QueenVoice.QuietArrival:QueenVoice.Arrival,BubbleOrigin.Local,8);
+                DisplayIdle(QueenVoice.Opening(art.Rig.Mood,lastWhisper,choices),BubbleOrigin.Local,8);
                 arrivalPending=false;
                 return;
             }

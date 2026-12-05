@@ -76,7 +76,5 @@ try {
     & (Join-Path $framework 'csc.exe') /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /define:RELEASE "/out:$program" /reference:System.Xaml.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll $references "@$response"
 } finally { Remove-Item -LiteralPath $response }
 if ($LASTEXITCODE -ne 0) { throw "WPF build failed ($LASTEXITCODE)" }
-$manual = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot '使用说明.txt')
-[IO.File]::WriteAllText((Join-Path $release.FullName '使用说明.txt'), $manual, [Text.Encoding]::UTF8)
 Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'NOTICE.txt') -Destination $release.FullName
 Write-Output $program

@@ -8,8 +8,11 @@ namespace MagicGirlLove
         const string ChargeTwo="以埋葬于命运之人的名义，我于此光芒中起誓，";
         const string ChargeThree="向阻于我们身前的可憎之存在们，集合你我之力，展现伟大的爱之力吧！";
         const string Fire="阿卡纳光破斩！";
-        internal const string Arrival="这里是什么地方呀？";
-        internal const string QuietArrival="……这里也是，这么安静。";
+        internal const string Entrance="以爱与正义之名～此时此地，闪亮登场！";
+        const string Chosen="为了维护世界的和平……我被选中了。";
+        const string Lost="我是……怎么到这里来的？";
+        static readonly string[] arrivals={"这里是什么地方呀？",Entrance,"异界……？这里也充满了魔法吗？",Chosen};
+        static readonly string[] quietArrivals={"……这里也是，这么安静。",Lost,"我讨厌这个安静的地方，世界不可能这么和平……"};
         static readonly string[] happy={
             "你知道胜利意味着什么吗？哎嘿嘿~世界真是美好！",
             "有什么需要尽管通知我！我可以帮上忙的！",
@@ -21,8 +24,8 @@ namespace MagicGirlLove
         static readonly string[] calm={
             "当你陷入危险时，记得向我呼救噢！",
             "有什么需要尽管通知我！我可以帮上忙的！",
-            "为了维护世界的和平……我被选中了。",
-            "我是……怎么到这里来的？",
+            Chosen,
+            Lost,
             "昨晚发生了什么……我不记得了……",
             "这里很安静，也很和平。这样很好，对吧？",
             "你觉得，坏蛋也会有想保护的人吗？"};
@@ -45,7 +48,6 @@ namespace MagicGirlLove
                 default: return null;
             }
         }
-        internal const string Entrance="以爱与正义之名～此时此地，闪亮登场！";
         static string Pick(string[] lines,string previous,Random random)
         {
             int last=Array.IndexOf(lines,previous);
@@ -55,6 +57,10 @@ namespace MagicGirlLove
         internal static string Idle(MoodGrade mood,string previous,Random random)
         {
             return Pick(mood==MoodGrade.Poor?down:mood==MoodGrade.Good?happy:calm,previous,random);
+        }
+        internal static string Opening(MoodGrade mood,string previous,Random random)
+        {
+            return Pick(mood==MoodGrade.Poor?quietArrivals:arrivals,previous,random);
         }
 
     }

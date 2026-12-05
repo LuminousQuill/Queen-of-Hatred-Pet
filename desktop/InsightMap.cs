@@ -75,14 +75,18 @@ namespace MagicGirlLove
         static readonly Pen ink=new Pen(new SolidColorBrush(Color.FromArgb(220,119,82,145)),1.9);
         static readonly Pen silk=new Pen(new LinearGradientBrush(Colors.LavenderBlush,Colors.PaleTurquoise,20),1);
         static readonly Geometry sparkle=Geometry.Parse("M 0,-1 Q .08,-.14 .72,0 Q .10,.10 0,1 Q -.10,.12 -.72,0 Q -.10,-.12 0,-1 Z");
+        static InsightMap()
+        {
+            halo.Freeze();aura.Freeze();ink.Freeze();silk.Freeze();sparkle.Freeze();
+        }
         double age;
         internal void Sample(double time){age=time;InvalidateVisual();}
         static double Saturate(double t){ return Math.Max(0,Math.Min(1,t)); }
         static void Spark(DrawingContext dc,Point p,double r,Brush color)
         {
             dc.DrawEllipse(halo,null,p,r*2.25,r*2.25);
-            dc.PushTransform(new TranslateTransform(p.X,p.Y));dc.PushTransform(new ScaleTransform(r,r));
-            dc.DrawGeometry(color,null,sparkle);dc.Pop();dc.Pop();
+            dc.PushTransform(new MatrixTransform(r,0,0,r,p.X,p.Y));
+            dc.DrawGeometry(color,null,sparkle);dc.Pop();
         }
         protected override void OnRender(DrawingContext dc)
         {
@@ -90,8 +94,7 @@ namespace MagicGirlLove
             double done=Saturate((t-.18)/3.12)*chart.Length,fade=Saturate((t-4.17)/1.05);
             if(t<=.04 || fade>=1) return;
             double scale=ActualWidth/144;
-            dc.PushTransform(new TranslateTransform(ActualWidth/2,ActualHeight/2));
-            dc.PushTransform(new ScaleTransform(scale,scale));
+            dc.PushTransform(new MatrixTransform(scale,0,0,scale,ActualWidth/2,ActualHeight/2));
             dc.PushOpacity(Saturate(t/.32)*(1-fade));
             Point pen=chart.Nodes[chart.From[0]];
             for(int i=0;i<chart.Ends.Length;i++){
@@ -108,7 +111,7 @@ namespace MagicGirlLove
                 Spark(dc,p,light,i%3==0?Brushes.Cornsilk:Brushes.LavenderBlush);
             }
             if(t<3.45) Spark(dc,pen,4.1,Brushes.White);
-            dc.Pop();dc.Pop();dc.Pop();
+            dc.Pop();dc.Pop();
         }
     }
 }

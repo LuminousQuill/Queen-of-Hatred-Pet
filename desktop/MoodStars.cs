@@ -9,6 +9,7 @@ namespace MagicGirlLove
     sealed class MoodStars : IDisposable
     {
         internal const double FlightSeconds=18;
+        internal const double InsightSeconds=15;
         readonly Window owner;
         readonly Action brightCollected,dimClicked;
         readonly Action<int> insightCollected;
@@ -132,8 +133,9 @@ namespace MagicGirlLove
         {
             if(star.Flashing) { star.FlashAge+=dt; return star.FlashAge>=star.FlashDuration; }
             star.Age+=dt;
+            if(star.InsightReward>0) return star.Age>=InsightSeconds;
             // The holding animation owns the offer's lifetime; bright projectiles fly independently.
-            return star.InsightReward==0 && !star.IsDim && star.Age>=FlightSeconds;
+            return !star.IsDim && star.Age>=FlightSeconds;
         }
         public void Dispose()
         {
