@@ -24,6 +24,9 @@ jobs:
           "$RUNNER_TEMP/check-state"
 
   frames:
+    concurrency:
+      group: queen-pet-animation-export
+      cancel-in-progress: false
     runs-on: windows-2022
     env:
       PET_ASSETS: release-build/mac-assets

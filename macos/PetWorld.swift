@@ -780,6 +780,7 @@ final class PetWorld: NSObject {
         case "castStageAge": if let number = Double(value) { castStageAge = CGFloat(number) }
         case "phase": phase = value.lowercased()
         case "mood": mood = Int(value) ?? mood
+        case "grounded": grounded = value == "true"
         case "pressure": pressure = value == "true"
         case "busy": busy = value == "true"
         case "panel": panelOpen = value == "true"

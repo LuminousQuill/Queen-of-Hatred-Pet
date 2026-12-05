@@ -134,7 +134,7 @@ private final class PetApp: NSObject, NSApplicationDelegate {
         world.onAction = { [weak self] in self?.action($0,$1) }
         syncOptions()
         world.handle("phase",state.phase.rawValue); feedback.handle("phase",state.phase.rawValue)
-        world.handle("clip",state.clip); world.handle("mood",String(state.mood)); world.handle("pressure",String(state.pressure))
+        world.handle("grounded",String(state.grounded)); world.handle("clip",state.clip); world.handle("mood",String(state.mood)); world.handle("pressure",String(state.pressure))
         if !state.grounded && state.clip == "Idle" { _ = state.request("idle") }
         _ = state.request("arrival")
         render()
@@ -191,6 +191,7 @@ private final class PetApp: NSObject, NSApplicationDelegate {
         case "clip": face = ""; world.handle(name,value)
         case "mood": world.handle("mood",String(state.mood))
         case "focus": world.handle("focus",String(state.focusRunning))
+        case "pressure": world.handle("pressure",String(state.pressure))
         case "lifecycle" where value == "quit":
             quitting = true; timer?.invalidate(); savePosition()
             if pendingQuit { NSApp.reply(toApplicationShouldTerminate:true) } else { NSApp.terminate(nil) }
@@ -206,7 +207,7 @@ private final class PetApp: NSObject, NSApplicationDelegate {
         case "grounded": state.grounded = value == "true"
         case "wandHeld": state.wandHeld = value == "true"
         case "wandLeading": state.wandLeading = value == "true"
-        case "wandClick": state.tapPet()
+        case "wandClick": if orders.opened { orders.close() }; state.tapPet()
         case "egoReturn": state.returnEgo()
         case "panel": if value == "open" { orders.open(near:NSEvent.mouseLocation) } else { orders.close() }
         case "audio","stopAudio","chime": feedback.handle(name,value)

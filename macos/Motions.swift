@@ -30,11 +30,11 @@ final class SpriteFrame {
     let image: CGImage
     private let maskWidth = 233, maskHeight = 179
     private lazy var mask: [UInt8] = {
-        var bits = [UInt8](repeating: 0, count: maskWidth * maskHeight)
+        var bits = [UInt8](repeating: 0, count: maskWidth * maskHeight * 4)
         bits.withUnsafeMutableBytes { data in
             guard let ctx = CGContext(data: data.baseAddress, width: maskWidth, height: maskHeight,
-                bitsPerComponent: 8, bytesPerRow: maskWidth, space: nil,
-                bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return }
+                bitsPerComponent: 8, bytesPerRow: maskWidth * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue) else { return }
             ctx.interpolationQuality = .low
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: maskWidth, height: maskHeight))
         }
@@ -43,8 +43,8 @@ final class SpriteFrame {
     init(_ image: CGImage) { self.image = image }
     func covers(_ p: NSPoint) -> Bool {
         guard p.x >= 0, p.x < 465, p.y >= 0, p.y < 358 else { return false }
-        return mask[min(maskHeight - 1, Int(p.y / 358 * CGFloat(maskHeight))) * maskWidth +
-                    min(maskWidth - 1, Int(p.x / 465 * CGFloat(maskWidth)))] > 40
+        return mask[(min(maskHeight - 1, Int(p.y / 358 * CGFloat(maskHeight))) * maskWidth +
+                    min(maskWidth - 1, Int(p.x / 465 * CGFloat(maskWidth)))) * 4 + 3] > 40
     }
 }
 
