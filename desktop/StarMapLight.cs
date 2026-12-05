@@ -18,6 +18,11 @@ namespace MagicGirlLove
 
         internal void Update(WandWindow window,QueenRig rig,double time,double scale,double extent)
         {
+            Sample(window.Center,window.Angle,new Rect(window.Left,window.Top,window.Width,window.Height),
+                rig,time,scale,extent);
+        }
+        internal void Sample(Point staff,double angle,Rect surface,QueenRig rig,double time,double scale,double extent)
+        {
             double u=rig.Clip=="StarMap"?time/rig.Duration:0;
             if(u<.12 || u>=.95 || extent<=0)
             {
@@ -25,7 +30,7 @@ namespace MagicGirlLove
                 return;
             }
             double length=.39*rig.Wand.Height*rig.WandScale*rig.RootScale.X;
-            Point jewel=(Point)((Vector)window.Center/scale+new Vector(Math.Sin(window.Angle),-Math.Cos(window.Angle))*length);
+            Point jewel=(Point)((Vector)staff/scale+new Vector(Math.Sin(angle),-Math.Cos(angle))*length);
             if(phase==0 || u<phase) { count=0; tip=jewel; phase=u; }
             while(count<stars.Length && u>=arrivals[count])
             {
@@ -33,9 +38,9 @@ namespace MagicGirlLove
                 stars[count++]=tip+(jewel-tip)*fraction;
             }
             tip=jewel; phase=u; size=scale; range=extent;
-            windowOrigin=new Point(window.Left,window.Top);
-            if(Width!=window.Width) Width=window.Width;
-            if(Height!=window.Height) Height=window.Height;
+            windowOrigin=surface.Location;
+            if(Width!=surface.Width) Width=surface.Width;
+            if(Height!=surface.Height) Height=surface.Height;
             InvalidateVisual();
         }
 

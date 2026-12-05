@@ -20,6 +20,11 @@ namespace MagicGirlLove
 
         internal void Update(WandWindow window,QueenRig rig,double t,double petScale,double effectRange)
         {
+            SampleAt(window.Center,window.Angle,new Rect(window.Left,window.Top,window.Width,window.Height),
+                rig,t,petScale,effectRange);
+        }
+        internal void SampleAt(Point staff,double angle,Rect surface,QueenRig rig,double t,double petScale,double effectRange)
+        {
             if(rig.Clip!="Cast" || effectRange<=0)
             {
                 if(casting) { casting=false; released=false; trail.Clear(); InvalidateVisual(); }
@@ -28,7 +33,7 @@ namespace MagicGirlLove
             if(!casting || t<time) { trail.Clear(); released=false; }
             casting=true; time=t; range=effectRange; size=rig.RootScale.X*petScale;
             double length=rig.Wand.Height*.49*rig.WandScale*size;
-            var tip=window.Center+new Vector(Math.Sin(window.Angle),-Math.Cos(window.Angle))*length;
+            var tip=staff+new Vector(Math.Sin(angle),-Math.Cos(angle))*length;
             if(!released && time>=ReleaseAt)
             {
                 origin=tip;
@@ -43,9 +48,9 @@ namespace MagicGirlLove
             }
             while(trail.Count>0 && trail[0].Time<time-.16) trail.RemoveAt(0);
             trail.Add(new Sample {Time=t,Tip=tip});
-            windowOrigin=new Point(window.Left,window.Top);
-            if(Width!=window.Width) Width=window.Width;
-            if(Height!=window.Height) Height=window.Height;
+            windowOrigin=surface.Location;
+            if(Width!=surface.Width) Width=surface.Width;
+            if(Height!=surface.Height) Height=surface.Height;
             InvalidateVisual();
         }
         protected override void OnRender(DrawingContext dc)

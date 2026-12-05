@@ -8,57 +8,118 @@ permissions:
   contents: read
 
 jobs:
-  state:
+  swift:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Check Swift for both macOS architectures
+        run: |
+          for arch in arm64 x86_64; do
+            xcrun swiftc -typecheck -swift-version 5 -target "$arch-apple-macos11.0" macos/*.swift
+          done
       - name: Check game rules and persistence in an isolated save
         run: |
           echo 'import Foundation; try runStateChecks()' > "$RUNNER_TEMP/main.swift"
-          swiftc macos/PetState.swift macos/StateChecks.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/check-state"
+          xcrun swiftc -swift-version 5 macos/PetState.swift macos/StateChecks.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/check-state"
           "$RUNNER_TEMP/check-state"
+
   frames:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-2022
+    env:
+      PET_ASSETS: release-build/mac-assets
     steps:
       - uses: actions/checkout@v4
-      - name: Install the audio encoder
+      - uses: actions/cache@v4
+        id: assets
+        with:
+          path: release-build/mac-assets
+          key: macos-wpf-export-v1-${{ hashFiles('desktop/*.cs', 'desktop/*.ps1', 'desktop/*.py', 'desktop/*.xaml', 'desktop/*.png', 'desktop/mood/**', 'animations/**', '音频/**', 'macos/export-*.ps1') }}
+      - uses: actions/setup-python@v5
+        if: steps.assets.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.12'
+      - name: Install the audio and animation encoder
+        if: steps.assets.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
             choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Could not install ffmpeg' }
           }
       - name: Render production animations and mix sound
+        if: steps.assets.outputs.cache-hit != 'true'
         shell: powershell
         run: |
           ./desktop/build.ps1 -OutputDirectory release-build/windows
-          ./macos/export-frames.ps1 -Assembly (Resolve-Path release-build/windows/MagicGirlLove.exe) -Output release-build/frames
-          Copy-Item desktop/.build/action-audio/BlowKiss.wav release-build/frames/
+          $program = (Resolve-Path release-build/windows/MagicGirlLove.exe).Path
+          $motions = Join-Path $env:PET_ASSETS 'motions'
+          $audio = Join-Path $env:PET_ASSETS 'audio'
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File macos/export-frames.ps1 -Assembly $program -Output $motions
+          if ($LASTEXITCODE -ne 0) { throw 'Production animation export failed' }
+          New-Item -ItemType Directory -Force -Path $audio | Out-Null
+          Copy-Item desktop/.build/action-audio/*.wav $audio
+      - name: Verify exported resources
+        shell: pwsh
+        run: |
+          $motions = Join-Path $env:PET_ASSETS 'motions'
+          $manifest = Get-Content (Join-Path $motions 'motions.json') -Raw | ConvertFrom-Json -AsHashtable
+          if ($manifest.Count -lt 126) { throw "Incomplete motion manifest: $($manifest.Count) clips" }
+          foreach ($entry in $manifest.Values) {
+            $file = Get-Item -LiteralPath (Join-Path $motions $entry.file)
+            if ($file.Length -eq 0 -or $entry.duration -le 0) { throw "Invalid animation: $($entry.file)" }
+          }
+          $audio = @(Get-ChildItem -File (Join-Path $env:PET_ASSETS 'audio') -Filter '*.wav')
+          if ($audio.Count -lt 23 -or $audio.Where({$_.Length -le 44}).Count) { throw 'Incomplete WAV export' }
       - uses: actions/upload-artifact@v4
         with:
-          name: pet-frames
-          path: release-build/frames/
+          name: macos-wpf-assets
+          path: release-build/mac-assets/
+          compression-level: 1
           retention-days: 1
           if-no-files-found: error
+
   package:
-    needs: frames
+    needs: [swift, frames]
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: pet-frames
-          path: frames
-      - name: Build and check the universal app
-        run: bash macos/build.sh frames frames/BlowKiss.wav release-build
-      - name: Launch the packaged application
-        run: |
-          mkdir -p "$RUNNER_TEMP/pet-run"
-          ditto -x -k "release-build/憎恶女王桌宠1.0_macOS.zip" "$RUNNER_TEMP/pet-run"
-          "$RUNNER_TEMP/pet-run/憎恶女王桌宠.app/Contents/MacOS/QueenPet" --smoke-test
+          name: macos-wpf-assets
+          path: windows-assets
+      - name: Build and sign the universal bundle
+        run: bash macos/build.sh windows-assets release-build
       - uses: actions/upload-artifact@v4
         with:
           name: macos-universal
           path: release-build/*.zip
+          compression-level: 0
           if-no-files-found: error
           retention-days: 3
+
+  smoke:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-universal
+          path: package
+      - name: Launch the signed app on ${{ matrix.arch }}
+        env:
+          PET_EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          test "$(uname -m)" = "$PET_EXPECTED_ARCH"
+          ditto -x -k "package/憎恶女王桌宠1.0_macOS.zip" "$RUNNER_TEMP/pet-run"
+          app="$RUNNER_TEMP/pet-run/憎恶女王桌宠.app"
+          codesign --verify --strict --verbose=2 "$app"
+          xcrun lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/QueenPet"
+          "$app/Contents/MacOS/QueenPet" --smoke-test

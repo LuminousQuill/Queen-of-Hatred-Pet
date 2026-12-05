@@ -69,6 +69,11 @@ namespace MagicGirlLove
         }
         internal void Update(WandWindow window,QueenRig rig,double t,double petScale,double effectRange,Point body)
         {
+            Sample(window.Center,window.Angle,new Rect(window.Left,window.Top,window.Width,window.Height),
+                rig,t,petScale,effectRange,body);
+        }
+        internal void Sample(Point staff,double angle,Rect surface,QueenRig rig,double t,double petScale,double effectRange,Point body)
+        {
             if(rig.Clip!="HeartDance" || effectRange<=0)
             {
                 if(playing) { playing=false;trail.Clear();InvalidateVisual(); }
@@ -77,13 +82,13 @@ namespace MagicGirlLove
             if(t<time) trail.Clear();
             if(range!=effectRange) SetRim(effectRange);
             playing=true; time=t;scale=petScale;range=effectRange;
-            var tip=window.Center+new Vector(Math.Sin(window.Angle),-Math.Cos(window.Angle))*
+            var tip=staff+new Vector(Math.Sin(angle),-Math.Cos(angle))*
                 (rig.Wand.Height*.47*rig.WandScale*rig.RootScale.X*scale);
             while(trail.Count>0 && trail[0].T<t-.135) trail.RemoveAt(0);
             trail.Add(new TracePoint {Tip=new Point((tip.X-body.X)/scale,(tip.Y-body.Y)/scale),T=t});
-            center=new Point(body.X-window.Left,body.Y-window.Top);
-            if(Width!=window.Width) Width=window.Width;
-            if(Height!=window.Height) Height=window.Height;
+            center=(Point)(body-surface.Location);
+            if(Width!=surface.Width) Width=surface.Width;
+            if(Height!=surface.Height) Height=surface.Height;
             InvalidateVisual();
         }
         static double Ease(double t)
