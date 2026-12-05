@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": {
     "name": "憎恶女王桌宠",
-    "description": "《脑叶公司》憎恶女王的 Windows 桌宠。",
+    "description": "《脑叶公司》憎恶女王的 Windows 和 macOS 桌宠。",
     "repository": "LuminousQuill/Queen-of-Hatred-Pet",
     "homepage": "",
     "topics": []
@@ -16,8 +16,8 @@
   "artifact_policy": "release-only",
   "version_surfaces": [
     {
-      "path": "README.md",
-      "pattern": "当前版本\\s+\\*\\*v(?P<version>\\d+\\.\\d+\\.\\d+)\\*\\*"
+      "path": "macos/Info.plist",
+      "pattern": "<key>CFBundleShortVersionString</key>\\s*<string>(?P<version>\\d+\\.\\d+\\.\\d+)</string>"
     }
   ],
   "readme": {
@@ -57,11 +57,25 @@
   ],
   "artifacts": [
     {
-      "path": "release-build/Queen-of-Hatred-Pet-Windows-x64.zip",
+      "path": "release-build/v1.0.0/憎恶女王桌宠1.0_Windows.zip",
       "role": "standard",
-      "description": "Windows x64 普通版桌宠与原作素材声明。",
+      "description": "Windows x64 普通版桌宠，包含可执行文件、原作素材声明与许可证。",
+      "required": true,
+      "download_name": "憎恶女王桌宠1.0_Windows.zip"
+    },
+    {
+      "path": "release-build/v1.0.0/Queen-of-Hatred-Pet-Windows-x64.zip",
+      "role": "compatibility",
+      "description": "供既有 Windows 下载链接使用，与 Windows 普通版压缩包逐字节相同。",
       "required": true,
       "download_name": "Queen-of-Hatred-Pet-Windows-x64.zip"
+    },
+    {
+      "path": "release-build/v1.0.0/憎恶女王桌宠1.0_macOS.zip",
+      "role": "standard",
+      "description": "macOS 11 或更新版本的 Universal 普通版桌宠，支持 Apple 芯片和 Intel。",
+      "required": true,
+      "download_name": "憎恶女王桌宠1.0_macOS.zip"
     }
   ]
 }
