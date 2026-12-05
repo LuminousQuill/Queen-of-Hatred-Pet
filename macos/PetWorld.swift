@@ -32,9 +32,12 @@ private final class SceneView: NSView {
         graphics.clear(dirtyRect)
         paint?(graphics, bounds)
     }
-    override func mouseDown(with event: NSEvent) { press?(NSEvent.mouseLocation) }
-    override func mouseDragged(with event: NSEvent) { drag?(NSEvent.mouseLocation) }
-    override func mouseUp(with event: NSEvent) { release?(NSEvent.mouseLocation) }
+    private func screenPoint(for event: NSEvent) -> NSPoint {
+        window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
+    }
+    override func mouseDown(with event: NSEvent) { press?(screenPoint(for: event)) }
+    override func mouseDragged(with event: NSEvent) { drag?(screenPoint(for: event)) }
+    override func mouseUp(with event: NSEvent) { release?(screenPoint(for: event)) }
     override func rightMouseDown(with event: NSEvent) {
         if let menu = context?() { NSMenu.popUpContextMenu(menu, with: event, for: self) }
     }
@@ -1341,6 +1344,7 @@ final class PetWorld: NSObject {
         ego.scale = scale
         if let age = ego.returnAge {
             if age + dt >= 1.22 {
+                ego.layer.panel.orderOut(nil)
                 self.ego = nil
                 send("egoReturn", "")
                 return
@@ -1483,5 +1487,150 @@ final class PetWorld: NSObject {
             g.setFillColor(pearl)
             g.fillEllipse(in: centered(NSPoint(x: tip - 44, y: 0), 88, 4))
         }
+    }
+}
+
+extension PetWorld {
+    static func checkInteractions(panel: NSPanel, assets: URL) throws {
+        func expect(_ condition: @autoclosure () -> Bool, _ message: String) throws {
+            if !condition() {
+                throw NSError(domain: "PetWorldSmoke", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+            }
+        }
+
+        func mouse(_ type: NSEvent.EventType, at point: NSPoint, on layer: SceneLayer) throws {
+            guard let event = NSEvent.mouseEvent(
+                with: type, location: layer.panel.convertPoint(fromScreen: point), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: layer.panel.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1
+            ) else {
+                throw NSError(domain: "PetWorldSmoke", code: 2, userInfo: [NSLocalizedDescriptionKey: "could not make mouse event"])
+            }
+            switch type {
+            case .leftMouseDown: layer.view.mouseDown(with: event)
+            case .leftMouseDragged: layer.view.mouseDragged(with: event)
+            case .leftMouseUp: layer.view.mouseUp(with: event)
+            default: break
+            }
+        }
+
+        func hasPaint(_ layer: SceneLayer, at point: NSPoint) -> Bool {
+            let local = layer.panel.convertPoint(fromScreen: point)
+            let rect = centered(local, 48, 48).intersection(layer.view.bounds)
+            guard !rect.isEmpty, let bitmap = layer.view.bitmapImageRepForCachingDisplay(in: rect) else { return false }
+            layer.view.cacheDisplay(in: rect, to: bitmap)
+            for y in stride(from: 0, to: bitmap.pixelsHigh, by: 3) {
+                for x in stride(from: 0, to: bitmap.pixelsWide, by: 3) {
+                    if let color = bitmap.colorAt(x: x, y: y), color.alphaComponent > 0.12 { return true }
+                }
+            }
+            return false
+        }
+
+        func runMenuItem(_ item: NSMenuItem?) -> Bool {
+            guard let item = item, item.isEnabled, let action = item.action else { return false }
+            return NSApp.sendAction(action, to: item.target, from: item)
+        }
+
+        guard let screen = panel.screen ?? NSScreen.main else {
+            throw NSError(domain: "PetWorldSmoke", code: 3, userInfo: [NSLocalizedDescriptionKey: "AppKit scene has no screen"])
+        }
+        let visible = screen.visibleFrame
+        let center = NSPoint(x: visible.midX, y: visible.midY)
+        let frame = centered(center, 260, 220)
+        let owner = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
+                            backing: .buffered, defer: false)
+        owner.isReleasedWhenClosed = false
+        owner.isOpaque = false
+        owner.backgroundColor = .clear
+        owner.hidesOnDeactivate = false
+        owner.level = panel.level
+        owner.orderFrontRegardless()
+        defer { owner.close() }
+
+        let world = PetWorld(panel: owner, assets: assets)
+        world.petAnchor = { center }
+        world.dimHand = { center + NSPoint(x: 46, y: 26) }
+        var events: [(kind: String, value: String)] = []
+        world.onAction = { events.append(($0, $1)) }
+        try expect(world.hasRequiredArt && owner.isVisible, "independent AppKit scene or its artwork is unavailable")
+
+        for (command, kind, value) in [
+            ("bright:1", "collect", "1"), ("focus:1:bright", "collect", "1"),
+            ("focus:3:dim", "collect", "3"), ("focus:5:bright", "collect", "5"), ("dim:1", "dimHit", "")
+        ] {
+            world.handle("stars", "clear")
+            world.handle("stars", command)
+            for _ in 0..<10 { world.tick(0.12) }
+            guard let star = world.stars.first else {
+                throw NSError(domain: "PetWorldSmoke", code: 4, userInfo: [NSLocalizedDescriptionKey: "missing star window for \(command)"])
+            }
+            try expect(star.layer.panel.isVisible && hasPaint(star.layer, at: star.center), "star did not render for \(command)")
+            let before = events.count
+            try mouse(.leftMouseDown, at: star.center + NSPoint(x: star.radius * 2, y: 0), on: star.layer)
+            try expect(events.count == before, "transparent part of star collected \(command)")
+            try mouse(.leftMouseDown, at: star.center, on: star.layer)
+            try expect(events.count == before + 1 && events.last?.kind == kind && events.last?.value == value,
+                       "star did not deliver the expected callback for \(command)")
+            try mouse(.leftMouseDown, at: star.center, on: star.layer)
+            try expect(events.count == before + 1, "flashing star collected twice for \(command)")
+            for _ in 0..<9 { world.tick(0.12) }
+            try expect(world.stars.isEmpty && !star.layer.panel.isVisible, "collected star window did not close for \(command)")
+        }
+
+        world.handle("ego", "extract")
+        guard let ego = world.ego else {
+            throw NSError(domain: "PetWorldSmoke", code: 5, userInfo: [NSLocalizedDescriptionKey: "EGO window was not created"])
+        }
+        try expect(ego.reveal != nil && ego.layer.panel.isVisible, "EGO arrival did not open the staff window")
+        for _ in 0..<14 { world.tick(0.12) }
+        try expect(ego.reveal == nil && hasPaint(ego.layer, at: ego.center), "EGO arrival did not reveal the artwork")
+        try expect(runMenuItem(world.egoMenu()?.items.first), "EGO cast command could not be activated")
+        try expect(world.egoClock != nil && events.last?.kind == "audio" && events.last?.value == "EgoLoveHate",
+                   "EGO cast did not start its clock and score")
+        let pivot = ego.tip
+
+        func aimWand() throws -> CGFloat {
+            let before = ego.angle
+            let grip = ego.center + rotated(NSPoint(x: ego.size.width * 0.35, y: 0), before)
+            let target = pivot + rotated(grip - pivot, .pi / 6)
+            try mouse(.leftMouseDown, at: grip, on: ego.layer)
+            try mouse(.leftMouseDragged, at: target, on: ego.layer)
+            world.tick(0.10)
+            try mouse(.leftMouseUp, at: target, on: ego.layer)
+            try expect(magnitude(ego.tip - pivot) < 0.01, "aiming moved the EGO cast pivot")
+            return abs(ego.angle - before)
+        }
+
+        let initialAim = try aimWand()
+        try expect(initialAim > 0.03, "EGO grip event did not rotate the wand")
+        world.egoClock?.elapsed = 24.5
+        world.tick(0)
+        var bearing = ego.angle + .pi
+        var edge = world.edge(from: pivot, angle: bearing)
+        let seal = pivot + rotated(NSPoint(x: 136 * min(1, edge / 555), y: 0), bearing)
+        let sealLayer = world.effectFrames.firstIndex(where: { $0.contains(seal) })
+        try expect(sealLayer.map { world.effects[$0].panel.isVisible && hasPaint(world.effects[$0], at: seal) } ?? false,
+                   "EGO charging seal did not render on its aiming axis")
+
+        world.egoClock?.elapsed = 42
+        let fireAim = try aimWand()
+        try expect(fireAim > 0.01 && fireAim < initialAim, "EGO firing stage did not increase aiming resistance")
+        bearing = ego.angle + .pi
+        edge = world.edge(from: pivot, angle: bearing)
+        let beam = pivot + rotated(NSPoint(x: edge * 0.87, y: 0), bearing)
+        let beamLayer = world.effectFrames.firstIndex(where: { $0.contains(beam) })
+        try expect(beamLayer.map {
+            let layer = world.effects[$0]
+            return layer.panel.isVisible && layer.panel.ignoresMouseEvents && hasPaint(layer, at: beam)
+        } ?? false, "EGO beam did not render on its aiming axis in a click-through window")
+
+        try expect(runMenuItem(world.egoMenu()?.items.last), "EGO return command could not be activated")
+        try expect(ego.returnAge != nil && world.egoClock == nil && events.last?.kind == "stopAudio",
+                   "EGO return did not stop and dismiss the cast")
+        for _ in 0..<11 { world.tick(0.12) }
+        try expect(world.ego == nil && !ego.layer.panel.isVisible
+                   && world.effects.allSatisfy { !$0.panel.isVisible } && events.last?.kind == "egoReturn",
+                   "EGO window or beam remained after the return")
     }
 }

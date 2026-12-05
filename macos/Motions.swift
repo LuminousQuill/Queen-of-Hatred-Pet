@@ -7,7 +7,7 @@ struct SpritePoint: Decodable {
     var point: NSPoint { NSPoint(x: x, y: y) }
 }
 struct HandSample: Decodable { let t: Double; let x: CGFloat; let y: CGFloat }
-struct WandSample: Decodable { let t: Double; let x: CGFloat; let y: CGFloat; let angle: CGFloat; let opacity: CGFloat }
+struct WandSample: Decodable { let t: Double; let x: CGFloat; let y: CGFloat; let angle: CGFloat; let opacity: CGFloat; let headX: CGFloat; let headY: CGFloat }
 struct Pose: Decodable {
     let file: String
     let duration: Double
@@ -112,7 +112,8 @@ final class Motions {
         let t = CGFloat(max(0,min(1,(age - a.t) / max(0.0001,b.t-a.t))))
         let diff = (b.angle-a.angle).truncatingRemainder(dividingBy: 360)
         let angle = a.angle + (diff > 180 ? diff-360 : (diff < -180 ? diff+360 : diff)) * t
-        return WandSample(t: age, x: a.x+(b.x-a.x)*t, y: a.y+(b.y-a.y)*t, angle: angle, opacity: a.opacity+(b.opacity-a.opacity)*t)
+        return WandSample(t: age, x: a.x+(b.x-a.x)*t, y: a.y+(b.y-a.y)*t, angle: angle, opacity: a.opacity+(b.opacity-a.opacity)*t,
+                          headX: a.headX+(b.headX-a.headX)*t, headY: a.headY+(b.headY-a.headY)*t)
     }
     func hand(_ pose: Pose, age: Double) -> NSPoint? {
         guard let h = pose.dimHand, !h.isEmpty else { return nil }

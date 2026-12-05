@@ -166,6 +166,9 @@ private final class PetApp: NSObject, NSApplicationDelegate {
         }
     }
     func headAnchor() -> NSPoint {
+        if let pose = pose, let sample = library.wand(pose,age:currentAge) {
+            return canvas.screenPoint(NSPoint(x:sample.headX,y:sample.headY))
+        }
         let p: NSPoint
         switch state.phase {
         case .serpent: p = NSPoint(x:236,y:157)
@@ -243,7 +246,8 @@ private final class PetApp: NSObject, NSApplicationDelegate {
         world.tick(dt)
         world.handle("clipAge",String(state.clipAge)); world.handle("castStageAge",String(state.castStageAge))
         feedback.tick(dt); orders.tick()
-        panel.ignoresMouseEvents = !canvas.capturing && !canvas.hit(NSEvent.mouseLocation)
+        let passThrough = !canvas.capturing && !canvas.hit(NSEvent.mouseLocation)
+        if panel.ignoresMouseEvents != passThrough { panel.ignoresMouseEvents = passThrough }
         nextSave -= dt; if nextSave <= 0 { savePosition(); nextSave = 2 }
     }
     func savePosition() {
@@ -265,6 +269,7 @@ private final class PetApp: NSObject, NSApplicationDelegate {
             if !ok { throw NSError(domain:"QueenPet",code:1,userInfo:[NSLocalizedDescriptionKey:message]) }
         }
         try runStateChecks()
+        try PetWorld.checkInteractions(panel:panel,assets:assets)
         try check(world.hasRequiredArt && PetFeedback.layoutCheck(),"Wand, EGO seal art, bubble geometry or chime")
         for (k,p) in library.poses {
             try autoreleasepool {

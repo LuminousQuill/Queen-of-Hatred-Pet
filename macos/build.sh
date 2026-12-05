@@ -38,7 +38,7 @@ for arch in arm64 x86_64; do
 done
 binary="$app/Contents/MacOS/QueenPet"
 xcrun lipo -create "$work/QueenPet-arm64" "$work/QueenPet-x86_64" -output "$binary"
-xcrun lipo -verify_arch arm64 x86_64 "$binary"
+xcrun lipo "$binary" -verify_arch arm64 x86_64
 codesign --force --sign - "$app"
 codesign --verify --strict --verbose=2 "$app"
 ditto -c -k --keepParent "$app" "$work/QueenPet.zip"

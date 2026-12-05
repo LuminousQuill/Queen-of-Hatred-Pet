@@ -162,6 +162,7 @@ $shotOpacityProperty = $artType.GetProperty('ShotOpacity', $instance)
 $shotTipProperty = $artType.GetProperty('ShotTip', $instance)
 $wandPositionField = $rigType.GetField('WandPosition', $instance)
 $wandAngleField = $rigType.GetField('WandAngle', $instance)
+$speechHeadProperty = $rigType.GetProperty('SpeechHead', $instance)
 $dimHandProperty = $rigType.GetProperty('DimStarHand', $instance)
 $rootField = $rigType.GetField('Root', $instance)
 $rootScaleField = $rigType.GetField('RootScale', $instance)
@@ -316,12 +317,15 @@ try {
                     $art.Opacity = $curtainEase.Invoke($null, @([double](($progress - .08)/.66)))
                     $wandOpacity = $curtainEase.Invoke($null, @([double](($progress - .27)/.55)))
                 }
+                $head = $speechHeadProperty.GetValue($rig, $null)
                 $wandSamples.Add([ordered]@{
                     t=[Math]::Round($t, 4)
                     x=[Math]::Round($staffCenter.X, 3)
                     y=[Math]::Round($staffCenter.Y, 3)
                     angle=[Math]::Round($angle * 180.0 / [Math]::PI, 3)
                     opacity=[Math]::Round($wandOpacity, 4)
+                    headX=[Math]::Round($gutter.X + $head.X, 3)
+                    headY=[Math]::Round($head.Y - $heldLift, 3)
                 })
                 if ($motion.Clip -eq 'DimStarHold') {
                     $hand = Export-Point ($dimHandProperty.GetValue($rig, $null) + $gutter)

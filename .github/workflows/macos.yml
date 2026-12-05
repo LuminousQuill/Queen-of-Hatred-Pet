@@ -124,5 +124,5 @@ jobs:
           ditto -x -k "package/憎恶女王桌宠1.0_macOS.zip" "$RUNNER_TEMP/pet-run"
           app="$RUNNER_TEMP/pet-run/憎恶女王桌宠.app"
           codesign --verify --strict --verbose=2 "$app"
-          xcrun lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/QueenPet"
+          xcrun lipo "$app/Contents/MacOS/QueenPet" -verify_arch arm64 x86_64
           "$app/Contents/MacOS/QueenPet" --smoke-test
