@@ -83,7 +83,7 @@ trim_cue("SerpentBite", snake / "MagicalGirl_Snake_Cast1.wav", 0, 1.80, .18, .74
 
 # At the palm opening and the heart burst in TouchReaction.
 mix("BlowKiss", 2.86, ("kiss1", .71, .54), ("kiss2", 1.89, .62))
-mix("MoodInsightComplete", 4.11, ("Magicdon_2_1-1", 0, .68))
+mix("MoodInsightComplete", 4.11, ("Magicdon_2_1-1", 0, .68 * 10 ** (-8 / 20)))
 mix("Entrance", 8.40, ("6SV-021", 1.05, .8), ("Up", 1.50, .12),
     ("Transform3", 4.65, .09), ("kiss1", 6.25, .19))
 for name, intro, call in [("RhythmLove", "6SV-019-003", "6SV-020-001"),

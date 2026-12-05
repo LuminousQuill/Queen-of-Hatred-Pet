@@ -8,6 +8,7 @@ namespace MagicGirlLove
     // before skinning keeps the lashes, lips and highlights attached to the head.
     sealed partial class QueenFace
     {
+        readonly QueenRig rig;
         readonly QueenRig.Skin body;
         readonly QueenRig.Texture neutral,paint,closed,smile;
         QueenRig.Texture expressionCels;
@@ -30,6 +31,7 @@ namespace MagicGirlLove
 
         internal QueenFace(QueenRig rig)
         {
+            this.rig=rig;
             body=rig.Skins.Find(s=>s.Name=="body");
             neutral=body.Art; paint=new QueenRig.Texture(neutral);
             closed=rig.Skins.Find(s=>s.Name=="blink").Art;
@@ -116,13 +118,15 @@ namespace MagicGirlLove
             if(strength<.10) { SetCel(-1); return; }
             // Each row is a separately painted set: onset, held pose, half-lid and blink.
             int frame=shut>=.84?3:shut>=.28?2:strength>=.60?1:0;
-            SetCel((mood==FaceMood.Focus?0:4)+frame);
+            int firstCel=mood==FaceMood.Focus?0:4;
+            if(mood==FaceMood.Wistful && rig.Mood==MoodGrade.Poor) firstCel=8;
+            SetCel(firstCel+frame);
         }
         void SetCel(int cel)
         {
             body.Art=cel<0?neutral:paint;
             if(cel==drawnCel) return;
-            const int x=224,y=248,w=374,h=207;
+            const int x=224,y=232,w=374,h=223;
             QueenRig.Texture source=neutral;
             int from=y*neutral.Width+x;
             if(cel>=0)
