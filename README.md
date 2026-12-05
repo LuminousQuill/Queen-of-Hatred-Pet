@@ -23,7 +23,27 @@
 ## 版本下载
 
 <!-- release-catalog:start -->
-[查看版本及下载附件](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases)
+最新: [憎恶女王桌宠 v0.2.0](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases/tag/v0.2.0)
+
+| 版本 | 发布日期 | 版本说明 |
+| --- | --- | --- |
+| `v0.2.0` | 2026-12-05 | [查看](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases/tag/v0.2.0) |
+
+<details>
+<summary><strong>所有下载</strong></summary>
+
+### 憎恶女王桌宠 v0.2.0
+
+版本说明: [查看](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases/tag/v0.2.0)
+
+- [FILE_MANIFEST.md](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases/download/v0.2.0/FILE_MANIFEST.md) — 464 B
+- [Queen-of-Hatred-Pet-Windows-x64.zip](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases/download/v0.2.0/Queen-of-Hatred-Pet-Windows-x64.zip) — 36.1 MB
+- [release-manifest.json](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases/download/v0.2.0/release-manifest.json) — 757 B
+- [SHA256SUMS.txt](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases/download/v0.2.0/SHA256SUMS.txt) — 102 B
+- [源码 ZIP](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/archive/refs/tags/v0.2.0.zip)
+- [源码 TAR.GZ](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/archive/refs/tags/v0.2.0.tar.gz)
+
+</details>
 <!-- release-catalog:end -->
 
 ## 原作与素材
