@@ -6,7 +6,7 @@
 
 [下载 Windows 普通版](https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases/latest/download/Queen-of-Hatred-Pet-Windows-x64.zip)
 
-![异想体和星杖在星光中现身](docs/assets/arrival.png)
+![正常待机、落地行走和心情差时行走的普通版实机动画](docs/assets/ground-moods.gif)
 
 ## 开始使用
 

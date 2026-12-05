@@ -43,8 +43,8 @@
   },
   "screenshots": [
     {
-      "path": "docs/assets/arrival.png",
-      "description": "异想体在星光中逐渐现身的实机画面。"
+      "path": "docs/assets/ground-moods.gif",
+      "description": "正常待机、落地行走和心情差时行走的普通版实机动画。"
     },
     {
       "path": "docs/assets/insight.png",
