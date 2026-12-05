@@ -49,6 +49,10 @@
     {
       "path": "docs/assets/insight.png",
       "description": "普通版洞察中，角色推掌，在面前逐点绘出星图。"
+    },
+    {
+      "path": "docs/assets/corrosion-to-serpent.gif",
+      "description": "普通版侵蚀演出：黑心包裹跪地的异想体，裂开后显出蛇形态。"
     }
   ],
   "artifacts": [
