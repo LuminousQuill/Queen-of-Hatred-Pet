@@ -1,0 +1,64 @@
+name: Build macOS desktop pet
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-1.0]
+
+permissions:
+  contents: read
+
+jobs:
+  state:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check game rules and persistence in an isolated save
+        run: |
+          echo 'import Foundation; try runStateChecks()' > "$RUNNER_TEMP/main.swift"
+          swiftc macos/PetState.swift macos/StateChecks.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/check-state"
+          "$RUNNER_TEMP/check-state"
+  frames:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the audio encoder
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+          }
+      - name: Render production animations and mix sound
+        shell: powershell
+        run: |
+          ./desktop/build.ps1 -OutputDirectory release-build/windows
+          ./macos/export-frames.ps1 -Assembly (Resolve-Path release-build/windows/MagicGirlLove.exe) -Output release-build/frames
+          Copy-Item desktop/.build/action-audio/BlowKiss.wav release-build/frames/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pet-frames
+          path: release-build/frames/
+          retention-days: 1
+          if-no-files-found: error
+  package:
+    needs: frames
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pet-frames
+          path: frames
+      - name: Build and check the universal app
+        run: bash macos/build.sh frames frames/BlowKiss.wav release-build
+      - name: Launch the packaged application
+        run: |
+          mkdir -p "$RUNNER_TEMP/pet-run"
+          ditto -x -k "release-build/憎恶女王桌宠1.0_macOS.zip" "$RUNNER_TEMP/pet-run"
+          "$RUNNER_TEMP/pet-run/憎恶女王桌宠.app/Contents/MacOS/QueenPet" --smoke-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: release-build/*.zip
+          if-no-files-found: error
+          retention-days: 3
