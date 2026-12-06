@@ -48,15 +48,75 @@ final class SpriteFrame {
     }
 }
 
+#if CATALINA
+// Catalina's ImageIO cannot supply animated WebP frames. libwebp composites
+// each delta onto a reusable canvas, so cached frames must own their pixels.
+private final class WebPReader {
+    private let bytes: NSData
+    private let decoder: OpaquePointer
+    private var nextIndex = 0
+    let count: Int
+
+    init?(_ data: Data) {
+        let backing = data as NSData
+        var input = WebPData()
+        input.bytes = backing.bytes.assumingMemoryBound(to: UInt8.self)
+        input.size = backing.length
+        var options = WebPAnimDecoderOptions()
+        guard WebPAnimDecoderOptionsInit(&options) != 0 else { return nil }
+        options.color_mode = MODE_rgbA
+        guard let reader = WebPAnimDecoderNew(&input, &options) else { return nil }
+        var info = WebPAnimInfo()
+        guard WebPAnimDecoderGetInfo(reader, &info) != 0,
+              info.canvas_width == 465, info.canvas_height == 358 else {
+            WebPAnimDecoderDelete(reader)
+            return nil
+        }
+        bytes = backing
+        decoder = reader
+        count = Int(info.frame_count)
+    }
+    deinit { WebPAnimDecoderDelete(decoder) }
+
+    func image(at index: Int) -> CGImage? {
+        if index < nextIndex {
+            WebPAnimDecoderReset(decoder)
+            nextIndex = 0
+        }
+        var pixels: UnsafeMutablePointer<UInt8>?
+        var timestamp: Int32 = 0
+        while nextIndex <= index {
+            guard WebPAnimDecoderGetNext(decoder, &pixels, &timestamp) != 0 else { return nil }
+            nextIndex += 1
+        }
+        guard let pixels = pixels,
+              let provider = CGDataProvider(data: Data(bytes: pixels, count: 465 * 358 * 4) as CFData) else { return nil }
+        return CGImage(width: 465, height: 358, bitsPerComponent: 8, bitsPerPixel: 32,
+            bytesPerRow: 465 * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+}
+#endif
+
 private final class AnimatedSprite {
+    #if CATALINA
+    let source: WebPReader
+    #else
     let source: CGImageSource
+    #endif
     let ends: [Double]
     let pose: Pose
     init?(pose: Pose, url: URL) {
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+        #if CATALINA
+        guard let reader = WebPReader(data) else { return nil }
+        let count = reader.count
+        #else
         let flags = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-            let reader = CGImageSourceCreateWithData(data as CFData, flags) else { return nil }
+        guard let reader = CGImageSourceCreateWithData(data as CFData, flags) else { return nil }
         let count = CGImageSourceGetCount(reader)
+        #endif
         guard count > 1 else { return nil }
         // WebP stores the duration of each frame in milliseconds in its ANMF chunk.
         var timestamps: [Double] = [], offset = 12, elapsed = 0.0
@@ -102,7 +162,11 @@ final class Motions {
         let index = min(sprite.ends.count - 1, sampleIndex(sprite.ends.count, time) { sprite.ends[$0] })
         let id = "\(key):\(index)" as NSString
         if let stored = frames.object(forKey: id) { return stored }
+        #if CATALINA
+        guard let cg = sprite.source.image(at: index) else { return nil }
+        #else
         guard let cg = CGImageSourceCreateImageAtIndex(sprite.source, index, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
+        #endif
         let f = SpriteFrame(cg); frames.setObject(f, forKey: id, cost: cg.bytesPerRow*cg.height); return f
     }
     func wand(_ pose: Pose, age: Double) -> WandSample? {

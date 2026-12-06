@@ -1,0 +1,45 @@
+name: Build macOS Catalina desktop pet
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-catalina]
+
+permissions:
+  contents: read
+
+jobs:
+  intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: webmproject/libwebp
+          ref: 4fa21912338357f89e4fd51cf2368325b59e9bd9 # v1.6.0
+          path: libwebp
+      - name: Reuse the original 1.0 animation and sound library
+        run: |
+          curl -fL --retry 3 -o original.zip "https://github.com/LuminousQuill/Queen-of-Hatred-Pet/releases/download/v1.0.0/1.0_macOS.zip"
+          echo '78d3d29c368e26551266b42107d50b14988f06c62f0238b03310aca86ebac8e8  original.zip' | shasum -a 256 -c -
+          ditto -x -k original.zip original
+      - name: Build the Intel app for Catalina
+        run: bash macos/build.sh "original/憎恶女王桌宠.app/Contents/Resources" release-build libwebp
+      - name: Verify the archived app and run its interaction checks
+        run: |
+          test "$(uname -m)" = x86_64
+          ditto -x -k release-build/*.zip test
+          app="test/憎恶女王桌宠.app"
+          exe="$app/Contents/MacOS/QueenPet"
+          codesign --verify --strict --verbose=2 "$app"
+          test "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" = 10.15
+          xcrun vtool -show-build "$exe"
+          otool -L "$exe"
+          "$exe" --smoke-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-catalina-intel
+          path: release-build/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

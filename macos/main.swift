@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 
 private final class PetPanel: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -277,6 +278,12 @@ private final class PetApp: NSObject, NSApplicationDelegate {
                     try check(false,"Cannot decode WebP "+k); return
                 }
                 try check(f.image.width == 465 && f.image.height == 358,"Frame geometry "+k)
+                #if CATALINA
+                // Exercise delta composition and rewind using the bundled reader.
+                for age in [p.duration, 0.0, p.duration * 0.25] {
+                    try check(library.frame(k, at: age, loop: false) != nil, "WebP seek "+k)
+                }
+                #endif
             }
         }
         for k in ["InsightChart","QuietTouch","Recovering","Transforming","LoveHateFire","LoveHateCatchBreath","SerpentRay"] {
@@ -284,6 +291,11 @@ private final class PetApp: NSObject, NSApplicationDelegate {
         }
         let content = try FileManager.default.contentsOfDirectory(at:assets.appendingPathComponent("audio"),includingPropertiesForKeys:nil)
         try check(content.filter{$0.pathExtension == "wav"}.count >= 23,"Sound library")
+        for track in content where track.pathExtension == "wav" {
+            let player = try AVAudioPlayer(contentsOf: track)
+            try check(player.duration > 0, "Cannot load "+track.lastPathComponent)
+        }
+        print("Checked \(library.poses.count) animations and \(content.count) sound files")
         for _ in 0..<110 { tick(0.04) }
         try check(state.clip == "Idle" && canvas.hit(canvas.screenPoint(NSPoint(x:167,y:170))) && !canvas.hit(canvas.screenPoint(.zero)),"Arrival, alpha hit testing or geometry")
         orders.open(near:headAnchor()); try check(orders.opened && state.panelOpen,"Orders window"); orders.close()
